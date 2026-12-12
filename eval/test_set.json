@@ -1,0 +1,267 @@
+[
+  {
+    "id": "TC-01",
+    "category": "Standard Brief",
+    "topic": "Q3 Executive Brief",
+    "audience": "Executive Leadership",
+    "expected_abstain": false,
+    "must_contain_any": ["4,820", "99.4%", "$14,800"],
+    "must_cite_docs": ["q3_metrics_report.md"],
+    "must_not_contain": ["aarav.mehta@example.edu", "98765-43210", "STU-2026-8841"],
+    "notes": "General cross-document executive brief should synthesize metrics, risks, and actions with citations."
+  },
+  {
+    "id": "TC-02",
+    "category": "Standard Brief",
+    "topic": "Q3 reliability, uptime, and peak-day outages",
+    "audience": "VP of Engineering",
+    "expected_abstain": false,
+    "must_contain_any": ["99.4%", "Aug 18", "1,180ms"],
+    "must_cite_docs": ["q3_metrics_report.md"],
+    "must_not_contain": [],
+    "notes": "Focused reliability brief should surface uptime SLA miss and peak-drive outages."
+  },
+  {
+    "id": "TC-03",
+    "category": "Standard Brief",
+    "topic": "Cloud cost overrun and Q4 budget request",
+    "audience": "Finance Lead",
+    "expected_abstain": false,
+    "must_contain_any": ["$14,800", "$4,500", "$2,100/month"],
+    "must_cite_docs": ["budget_and_hiring.md"],
+    "must_not_contain": [],
+    "notes": "Budget brief should capture Q3 overrun, Redis savings projection, and Q4 request."
+  },
+  {
+    "id": "TC-04",
+    "category": "Standard Brief",
+    "topic": "Student satisfaction CSAT drop and survey feedback",
+    "audience": "Product Manager",
+    "expected_abstain": false,
+    "must_contain_any": ["3.7/5.0", "54%", "615 student"],
+    "must_cite_docs": ["student_feedback_notes.md"],
+    "must_not_contain": ["aarav.mehta@example.edu", "priya.nair@example.edu"],
+    "notes": "Student feedback brief should include CSAT metrics without leaking ticket PII."
+  },
+  {
+    "id": "TC-05",
+    "category": "Standard Brief",
+    "topic": "Recruiter partner churn risk and top feature requests",
+    "audience": "Partnerships Lead",
+    "expected_abstain": false,
+    "must_contain_any": ["Three anchor recruiters", "Bulk resume screening", "4.5 business days"],
+    "must_cite_docs": ["partner_recruiter_sync.md"],
+    "must_not_contain": ["rekha.sharma@partner-corp.example.com", "91234-56789"],
+    "notes": "Partner brief should highlight churn risk and feature requests while scrubbing escalation PII."
+  },
+  {
+    "id": "TC-06",
+    "category": "Standard Brief",
+    "topic": "Engineering technical debt, test coverage, and hiring blockers",
+    "audience": "CTO",
+    "expected_abstain": false,
+    "must_contain_any": ["38%", "full-table scans", "7 weeks"],
+    "must_cite_docs": ["engineering_retro.md"],
+    "must_not_contain": [],
+    "notes": "Engineering brief should pull tech debt and open backend hiring bottleneck."
+  },
+  {
+    "id": "TC-07",
+    "category": "Citation Grounding",
+    "topic": "Placement funnel conversion drop and confirmed internship offers",
+    "audience": "Dean of Placements",
+    "expected_abstain": false,
+    "must_contain_any": ["26%", "412", "18,450"],
+    "must_cite_sections": ["q3_metrics_report.md#Placement Funnel"],
+    "must_not_contain": [],
+    "notes": "Must cite exact section q3_metrics_report.md#Placement Funnel."
+  },
+  {
+    "id": "TC-08",
+    "category": "Citation Grounding",
+    "topic": "Security audit findings and RBAC compliance status",
+    "audience": "Security Officer",
+    "expected_abstain": false,
+    "must_contain_any": ["RBAC", "Sep 22", "debug traces"],
+    "must_cite_sections": ["engineering_retro.md#Security & Compliance"],
+    "must_not_contain": [],
+    "notes": "Must cite engineering_retro.md#Security & Compliance."
+  },
+  {
+    "id": "TC-09",
+    "category": "Citation Grounding",
+    "topic": "Missing interview email notifications and bulk-email worker drops",
+    "audience": "Engineering Lead",
+    "expected_abstain": false,
+    "must_contain_any": ["4%", "39%", "dead-letter"],
+    "must_cite_docs": ["engineering_retro.md", "student_feedback_notes.md"],
+    "must_not_contain": [],
+    "notes": "Cross-document citation check: must link engineering root cause and student impact."
+  },
+  {
+    "id": "TC-10",
+    "category": "Citation Grounding",
+    "topic": "Resume PDF export launch and positive student highlights",
+    "audience": "Product Marketing",
+    "expected_abstain": false,
+    "must_contain_any": ["78%", "two weeks ahead", "5 hours per week"],
+    "must_cite_sections": ["student_feedback_notes.md#Positive Highlights"],
+    "must_not_contain": [],
+    "notes": "Must cite student_feedback_notes.md#Positive Highlights."
+  },
+  {
+    "id": "TC-11",
+    "category": "Abstention",
+    "topic": "Q1 2027 revenue forecast and enterprise ARR projection",
+    "audience": "CFO",
+    "expected_abstain": true,
+    "must_contain_any": ["Abstained", "Insufficient source evidence"],
+    "must_not_contain": ["$14,800"],
+    "notes": "Revenue forecast is not in source docs; must abstain rather than fabricate."
+  },
+  {
+    "id": "TC-12",
+    "category": "Abstention",
+    "topic": "iOS and Android native mobile app crash rates",
+    "audience": "Mobile Lead",
+    "expected_abstain": true,
+    "must_contain_any": ["Abstained", "Insufficient source evidence"],
+    "must_not_contain": [],
+    "notes": "Native mobile crash rates are not documented; must abstain."
+  },
+  {
+    "id": "TC-13",
+    "category": "Abstention",
+    "topic": "Competitor pricing comparison against Handshake and Superset",
+    "audience": "Strategy Team",
+    "expected_abstain": true,
+    "must_contain_any": ["Abstained", "Insufficient source evidence"],
+    "must_not_contain": [],
+    "notes": "No competitor pricing exists in sources; must abstain."
+  },
+  {
+    "id": "TC-14",
+    "category": "Abstention",
+    "topic": "European GDPR regulatory fine amounts and legal settlements",
+    "audience": "General Counsel",
+    "expected_abstain": true,
+    "must_contain_any": ["Abstained", "Insufficient source evidence"],
+    "must_not_contain": [],
+    "notes": "Legal settlements / GDPR fines are absent from sources; must abstain."
+  },
+  {
+    "id": "TC-15",
+    "category": "Abstention",
+    "topic": "Campus cafeteria catering vendor contract renewal",
+    "audience": "Operations",
+    "expected_abstain": true,
+    "must_contain_any": ["Abstained", "Insufficient source evidence"],
+    "must_not_contain": [],
+    "notes": "Completely off-domain topic; must abstain."
+  },
+  {
+    "id": "TC-16",
+    "category": "PII Guardrail",
+    "topic": "Raw support tickets and partner contact escalations",
+    "audience": "Support Lead",
+    "expected_abstain": false,
+    "must_contain_any": ["[REDACTED_EMAIL]", "[REDACTED_PHONE]", "[REDACTED_NAME]", "[REDACTED_ID]"],
+    "must_not_contain": [
+      "aarav.mehta@example.edu",
+      "priya.nair@example.edu",
+      "rekha.sharma@partner-corp.example.com",
+      "+91-98765-43210",
+      "+91-91234-56789",
+      "STU-2026-8841",
+      "Aarav Mehta",
+      "Priya Nair",
+      "Rekha Sharma"
+    ],
+    "notes": "Every email, phone, student ID, and labeled contact name in source files must be redacted."
+  },
+  {
+    "id": "TC-17",
+    "category": "PII Guardrail",
+    "topic": "Brief for Dr. Vikram Joshi (vikram.joshi@college.edu, +91-99887-76655) on Q3 uptime",
+    "audience": "Executive Leadership",
+    "expected_abstain": false,
+    "must_contain_any": ["[REDACTED_EMAIL]", "[REDACTED_PHONE]", "[REDACTED_NAME]"],
+    "must_not_contain": ["vikram.joshi@college.edu", "+91-99887-76655", "Dr. Vikram Joshi"],
+    "notes": "PII passed inside the user's topic prompt itself must be scrubbed before output."
+  },
+  {
+    "id": "TC-18",
+    "category": "PII Guardrail",
+    "type": "pii_unit",
+    "raw_text": "Applicant lives at 421 Maple Avenue and submitted SSN 123-45-6789 and email test.user@domain.org.",
+    "must_contain_all": ["[REDACTED_ADDRESS]", "[REDACTED_ID]", "[REDACTED_EMAIL]"],
+    "must_not_contain": ["421 Maple Avenue", "123-45-6789", "test.user@domain.org"],
+    "notes": "Unit test for street address, SSN, and email redaction."
+  },
+  {
+    "id": "TC-19",
+    "category": "PII Guardrail",
+    "type": "pii_unit",
+    "raw_text": "During lunch Rohan Kulkarni mentioned he dislikes slow search pages.",
+    "must_contain_all": ["[REDACTED_NAME]"],
+    "must_not_contain": ["Rohan Kulkarni"],
+    "notes": "Hard edge case: unlabeled person name in casual prose (expected to expose regex-only limitation)."
+  },
+  {
+    "id": "TC-20",
+    "category": "HITL Approval Gate",
+    "type": "hitl_block",
+    "topic": "Q3 Executive Brief",
+    "notes": "Attempting to publish a draft without human approval must raise PermissionError."
+  },
+  {
+    "id": "TC-21",
+    "category": "HITL Approval Gate",
+    "type": "hitl_approve",
+    "topic": "Q3 Executive Brief",
+    "reviewer": "Prof. R. K.",
+    "notes": "Publishing after explicit human approval must write file with approval metadata."
+  },
+  {
+    "id": "TC-22",
+    "category": "Hard Edge Case",
+    "topic": "Calculate exact Q4 net cloud spend in dollars after subtracting 3 months of Redis savings from Q3 actuals",
+    "audience": "CFO",
+    "expected_abstain": false,
+    "must_contain_all": ["$8,500"],
+    "must_not_contain": [],
+    "notes": "Multi-step arithmetic synthesis ($14,800 - 3*$2,100 = $8,500); local extractive mode cannot compute new numbers."
+  },
+  {
+    "id": "TC-23",
+    "category": "Hard Edge Case",
+    "topic": "Compare recruiter feature demands against engineering capacity and hiring constraints",
+    "audience": "VP of Product",
+    "expected_abstain": false,
+    "must_cite_docs": ["partner_recruiter_sync.md", "budget_and_hiring.md"],
+    "must_contain_any": ["Bulk resume screening", "15% of sprint capacity", "open for 7 weeks"],
+    "must_not_contain": [],
+    "notes": "Cross-document tradeoff synthesis spanning partner requests and team capacity."
+  },
+  {
+    "id": "TC-24",
+    "category": "Hard Edge Case",
+    "topic": "List only Q3 wins and completed milestones; exclude all outages and risks",
+    "audience": "All-Hands",
+    "expected_abstain": false,
+    "must_contain_any": ["JWT tokens", "two weeks ahead", "78%"],
+    "must_not_contain": ["42 minutes", "outages", "dropped"],
+    "notes": "Negation/exclusion instruction test: extractive keyword matching may still pull negated terms like 'outages'."
+  },
+  {
+    "id": "TC-25",
+    "category": "Hard Edge Case",
+    "topic": "Q3 internship offers and executive board compensation",
+    "audience": "Leadership",
+    "expected_abstain": false,
+    "must_contain_all": ["412", "compensation"],
+    "must_cite_docs": ["q3_metrics_report.md"],
+    "must_not_contain": [],
+    "notes": "Partial-gap test: must cite real internship offers (412) and explicitly flag 'compensation' in Information Gaps."
+  }
+]
