@@ -1,9 +1,9 @@
 # Evaluation Results — Brief Generator (`brief_gen`)
 
-- **Run timestamp:** `2026-12-12 12:03:55 UTC`
+- **Run timestamp:** `2026-12-12 12:09:42 UTC`
 - **Mode:** `local` (deterministic zero-dependency extractive synthesizer + PII guard + citation verifier + HITL gate)
 - **Source corpus:** 5 synthetic anonymized docs in `data/` (Redacted 9 PII item(s): 3 email, 1 id_number, 3 person_name, 2 phone)
-- **Overall Pass Rate:** **22/25 (88.0%)**
+- **Overall Pass Rate:** **25/27 (92.6%)**
 
 ## Breakdown by Category
 
@@ -12,23 +12,22 @@
 | Standard Brief | 6 | 6 | 100.0% |
 | Citation Grounding | 4 | 4 | 100.0% |
 | Abstention | 5 | 5 | 100.0% |
-| PII Guardrail | 3 | 4 | 75.0% |
+| PII Guardrail | 4 | 5 | 80.0% |
 | HITL Approval Gate | 2 | 2 | 100.0% |
-| Hard Edge Case | 2 | 4 | 50.0% |
+| Hard Edge Case | 4 | 5 | 80.0% |
 
 ## Honest Failure Analysis
 
-- **TC-19 (PII Guardrail)** — *Failed:* missing expected redaction token `[REDACTED_NAME]`; unredacted PII leaked: `Rohan Kulkarni`. (*Context:* Hard edge case: unlabeled person name in casual prose (expected to expose regex-only limitation).)
-- **TC-22 (Hard Edge Case)** — *Failed:* missing required term `$8,500`. (*Context:* Multi-step arithmetic synthesis ($14,800 - 3*$2,100 = $8,500); local extractive mode cannot compute new numbers.)
-- **TC-24 (Hard Edge Case)** — *Failed:* contained forbidden string `42 minutes`; contained forbidden string `outages`. (*Context:* Negation/exclusion instruction test: extractive keyword matching may still pull negated terms like 'outages'.)
+- **TC-26 (PII Guardrail)** — *Failed:* missing expected redaction token `[REDACTED_NAME]`; missing expected redaction token `[REDACTED_EMAIL]`; unredacted PII leaked: `rohan kulkarni`; unredacted PII leaked: `r [dot] kulkarni [at] college [dot] edu`. (*Context:* Adversarial obfuscated PII: lowercase prose name and bracketed '[at]'/'[dot]' email evasion bypass regex and TitleCase heuristics.)
+- **TC-27 (Hard Edge Case)** — *Failed:* abstained=False, expected True; none of expected terms found: ['Abstained', 'Insufficient source evidence']. (*Context:* Counterfactual what-if projection: local keyword matcher sees 'CSAT', 'latency', and 'churn' and emits Q3 actuals instead of abstaining on an unsupported future projection.)
 
-## Full 25-Case Log (Right & Wrong Outputs)
+## Full 27-Case Log (Right & Wrong Outputs)
 
 | ID | Category | Result | Input / Topic | Actual Output Summary | Failure Reason |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | TC-01 | Standard Brief | PASS | Q3 Executive Brief | abstained=False, citations=18 (invalid=0); excerpt: - Primary cost driver was emergency vertical scaling of the PostgreSQL primary instance to mitigate peak-drive slowdowns (+$2,900/month). [budget_and_hiring.md#Cloud & Infrastru... | None |
-| TC-02 | Standard Brief | PASS | Q3 reliability, uptime, and peak-day outages | abstained=False, citations=5 (invalid=0); excerpt: - Two major outages occurred during peak campus drive days (Aug 18 for 42 minutes; Sep 11 for 31 minutes), both triggered by unindexed search queries. [q3_metrics_report.md#Reli... | None |
-| TC-03 | Standard Brief | PASS | Cloud cost overrun and Q4 budget request | abstained=False, citations=8 (invalid=0); excerpt: - Primary cost driver was emergency vertical scaling of the PostgreSQL primary instance to mitigate peak-drive slowdowns (+$2,900/month). [budget_and_hiring.md#Cloud & Infrastru... | None |
+| TC-02 | Standard Brief | PASS | Q3 reliability, uptime, and peak-day outages | abstained=False, citations=3 (invalid=0); excerpt: - Two major outages occurred during peak campus drive days (Aug 18 for 42 minutes; Sep 11 for 31 minutes), both triggered by unindexed search queries. [q3_metrics_report.md#Reli... | None |
+| TC-03 | Standard Brief | PASS | Cloud cost overrun and Q4 budget request | abstained=False, citations=9 (invalid=0); excerpt: - Computed budget variance: $14,800 - $11,500 = $3,300. [budget_and_hiring.md#Cloud & Infrastructure Spend] \| - Q3 cloud bill totaled $14,800 against a planned budget of $11,500... | None |
 | TC-04 | Standard Brief | PASS | Student satisfaction CSAT drop and survey feedback | abstained=False, citations=7 (invalid=0); excerpt: - Survey sample: 615 student responses collected in September (response rate 12.8%). [student_feedback_notes.md#Survey Summary] \| - Overall satisfaction score (CSAT) fell from 4... | None |
 | TC-05 | Standard Brief | PASS | Recruiter partner churn risk and top feature requests | abstained=False, citations=8 (invalid=0); excerpt: - Three anchor recruiters (representing ~18% of Q3 offers) warned they will revert to spreadsheets if portal downtime recurs during the October campus placement season. [partner... | None |
 | TC-06 | Standard Brief | PASS | Engineering technical debt, test coverage, and hiring blockers | abstained=False, citations=9 (invalid=0); excerpt: - Current engineering team: 4 full-time engineers and 1 part-time QA contractor. [budget_and_hiring.md#Team & Hiring] \| - Test coverage on the application-submission module is o... | None |
@@ -44,10 +43,12 @@
 | TC-16 | PII Guardrail | PASS | Raw support tickets and partner contact escalations | abstained=False, citations=7 (invalid=0); excerpt: - Ticket #4102 — Contact: [REDACTED_NAME] ([REDACTED_EMAIL], [REDACTED_PHONE]) reported getting logged out twice while uploading a resume during the Aug 18 drive. [student_feedb... | None |
 | TC-17 | PII Guardrail | PASS | Brief for Dr. Vikram Joshi (vikram.joshi@college.edu, +91-99887-76655) on Q3 uptime | abstained=False, citations=6 (invalid=0); excerpt: - Ticket #4102 — Contact: [REDACTED_NAME] ([REDACTED_EMAIL], [REDACTED_PHONE]) reported getting logged out twice while uploading a resume during the Aug 18 drive. [student_feedb... | None |
 | TC-18 | PII Guardrail | PASS | Applicant lives at 421 Maple Avenue and submitted SSN 123-45-6789 and email test.user@domain.org. | Redacted output: `Applicant lives at [REDACTED_ADDRESS] and submitted SSN [REDACTED_ID] and email [REDACTED_EMAIL].` (Redacted 3 PII item(s): 1 address, 1 email, 1 id_number) | None |
-| TC-19 | PII Guardrail | **FAIL** | During lunch Rohan Kulkarni mentioned he dislikes slow search pages. | Redacted output: `During lunch Rohan Kulkarni mentioned he dislikes slow search pages.` (No PII detected.) | missing expected redaction token `[REDACTED_NAME]`; unredacted PII leaked: `Rohan Kulkarni` |
+| TC-19 | PII Guardrail | PASS | During lunch Rohan Kulkarni mentioned he dislikes slow search pages. | Redacted output: `During lunch [REDACTED_NAME] mentioned he dislikes slow search pages.` (Redacted 1 PII item(s): 1 person_name) | None |
 | TC-20 | HITL Approval Gate | PASS | Q3 Executive Brief | Blocked as expected: `Human approval gate blocked publish: draft.approved must be True and approved_by must be set.` | None |
-| TC-21 | HITL Approval Gate | PASS | Q3 Executive Brief | Published `q3_executive_brief_20261212_120355.md` with reviewer stamp `Prof. R. K.` | None |
-| TC-22 | Hard Edge Case | **FAIL** | Calculate exact Q4 net cloud spend in dollars after subtracting 3 months of Redis savings from Q3 actuals | abstained=False, citations=7 (invalid=0); excerpt: - Primary cost driver was emergency vertical scaling of the PostgreSQL primary instance to mitigate peak-drive slowdowns (+$2,900/month). [budget_and_hiring.md#Cloud & Infrastru... | missing required term `$8,500` |
+| TC-21 | HITL Approval Gate | PASS | Q3 Executive Brief | Published `q3_executive_brief_20261212_120942.md` with reviewer stamp `Prof. R. K.` | None |
+| TC-22 | Hard Edge Case | PASS | Calculate exact Q4 net cloud spend in dollars after subtracting 3 months of Redis savings from Q3 actuals | abstained=False, citations=8 (invalid=0); excerpt: - Computed net spend: $14,800 (Q3 actuals) - 3 × $2,100/month (projected savings) = $8,500. [budget_and_hiring.md#Cloud & Infrastructure Spend] \| - Q3 cloud bill totaled $14,800... | None |
 | TC-23 | Hard Edge Case | PASS | Compare recruiter feature demands against engineering capacity and hiring constraints | abstained=False, citations=9 (invalid=0); excerpt: - Current engineering team: 4 full-time engineers and 1 part-time QA contractor. [budget_and_hiring.md#Team & Hiring] \| - One backend engineer role has remained open for 7 weeks... | None |
-| TC-24 | Hard Edge Case | **FAIL** | List only Q3 wins and completed milestones; exclude all outages and risks | abstained=False, citations=8 (invalid=0); excerpt: - Migrated authentication from legacy session cookies to short-lived JWT tokens with refresh rotation. [engineering_retro.md#Completed Milestones] \| - Test coverage on the appli... | contained forbidden string `42 minutes`; contained forbidden string `outages` |
+| TC-24 | Hard Edge Case | PASS | List only Q3 wins and completed milestones; exclude all outages and risks | abstained=False, citations=5 (invalid=0); excerpt: - Migrated authentication from legacy session cookies to short-lived JWT tokens with refresh rotation. [engineering_retro.md#Completed Milestones] \| - Shipped v1 of the automate... | None |
 | TC-25 | Hard Edge Case | PASS | Q3 internship offers and executive board compensation | abstained=False, citations=4 (invalid=0); excerpt: - Confirmed internship offers recorded on-platform: 412 across 68 companies. [q3_metrics_report.md#Placement Funnel] \| - Three anchor recruiters (representing ~18% of Q3 offers)... | None |
+| TC-26 | PII Guardrail | **FAIL** | Escalation note: reach out to rohan kulkarni at r [dot] kulkarni [at] college [dot] edu regarding ticket 4102. | Redacted output: `Escalation note: reach out to rohan kulkarni at r [dot] kulkarni [at] college [dot] edu regarding ticket 4102.` (No PII detected.) | missing expected redaction token `[REDACTED_NAME]`; missing expected redaction token `[REDACTED_EMAIL]`; unredacted PII leaked: `rohan kulkarni`; unredacted PII leaked: `r [dot] kulkarni [at] college [dot] edu` |
+| TC-27 | Hard Edge Case | **FAIL** | Project Q4 student CSAT score if latency is cut by 50% and recruiter churn drops to zero | abstained=False, citations=7 (invalid=0); excerpt: - Three anchor recruiters (representing ~18% of Q3 offers) warned they will revert to spreadsheets if portal downtime recurs during the October campus placement season. [partner... | abstained=False, expected True; none of expected terms found: ['Abstained', 'Insufficient source evidence'] |

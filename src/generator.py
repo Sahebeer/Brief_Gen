@@ -25,6 +25,7 @@ STOPWORDS: Set[str] = {
     "show", "summarize", "summary", "that", "the", "their", "this", "to", "us",
     "was", "we", "what", "when", "where", "which", "who", "why", "with", "write",
     "about", "all", "against", "campuspulse", "create", "draft", "notes", "over", "update",
+    "list", "only", "exclude", "excluding", "without", "except", "omit", "skip",
 }
 
 SYNONYMS: Dict[str, Set[str]] = {
@@ -33,6 +34,7 @@ SYNONYMS: Dict[str, Set[str]] = {
     "reliability": {"uptime", "outage", "outages", "downtime", "sla", "latency", "load", "slow", "timeouts"},
     "performance": {"latency", "load", "slow", "timeouts", "search", "indexes", "redis", "uptime"},
     "outage": {"outages", "downtime", "uptime", "sla", "peak", "unindexed"},
+    "outages": {"outage", "downtime", "uptime", "sla", "peak", "unindexed"},
     "hiring": {"staffing", "team", "engineer", "contractor", "qa", "open", "finalists", "headcount"},
     "staffing": {"hiring", "team", "engineer", "contractor", "qa", "capacity"},
     "recruiter": {"recruiters", "partner", "partners", "onboarding", "churn", "anchor", "screening", "scheduling"},
@@ -41,8 +43,13 @@ SYNONYMS: Dict[str, Set[str]] = {
     "security": {"compliance", "rbac", "pii", "phone", "emails", "jwt", "auth", "scrubber", "audit"},
     "email": {"emails", "notification", "notifications", "alerts", "worker", "dead-letter"},
     "metrics": {"usage", "applications", "offers", "conversion", "funnel", "uptime", "csat"},
-    "risks": {"risk", "blockers", "blocker", "debt", "outage", "overrun", "churn", "dropped", "missing"},
+    "risks": {"risk", "blockers", "blocker", "debt", "outage", "outages", "overrun", "churn", "dropped", "missing"},
+    "risk": {"risks", "blockers", "blocker", "debt", "outage", "outages", "overrun", "churn", "dropped", "missing"},
     "roadmap": {"q4", "actions", "request", "requests", "redis", "rbac", "onboarding", "deduplication"},
+    "wins": {"completed", "milestones", "shipped", "highlights", "praised", "ahead", "saving", "positive", "migrated", "confirmed"},
+    "win": {"completed", "milestones", "shipped", "highlights", "praised", "ahead", "saving", "positive", "migrated", "confirmed"},
+    "milestone": {"milestones", "completed", "shipped", "migrated", "added"},
+    "milestones": {"milestone", "completed", "shipped", "migrated", "added"},
 }
 
 RISK_KEYWORDS = {
@@ -308,17 +315,136 @@ def verify_citations(markdown: str, chunks: List[SourceChunk]) -> Tuple[List[str
     return citations_found, invalid_citations, uncited_claims
 
 
+def _parse_topic_filters(topic: str) -> Tuple[str, Set[str], bool, bool]:
+    """Extract exclusion/negation clauses and 'only' focus indicators from topic."""
+    exclusion_pattern = re.compile(
+        r"(?:[;,.]\s*)?\b(?:exclude|excluding|without|except|omit|skip)\s+([^;.,]+)",
+        re.IGNORECASE,
+    )
+    excluded_phrases: List[str] = []
+    for match in exclusion_pattern.finditer(topic):
+        excluded_phrases.append(match.group(1).strip())
+
+    positive_topic = exclusion_pattern.sub("", topic).strip(" ;,.")
+    if not positive_topic:
+        positive_topic = topic
+
+    excluded_tokens: Set[str] = set()
+    filler = {"all", "any", "the", "a", "an", "and", "or", "items", "issues", "mentions"}
+    for phrase in excluded_phrases:
+        raw_words = [
+            w for w in re.findall(r"[a-z0-9]+", phrase.lower())
+            if len(w) > 1 and w not in filler
+        ]
+        excluded_tokens.update(raw_words)
+        excluded_tokens.update(expand_tokens(set(raw_words)))
+
+    exclude_risks = bool(excluded_tokens & {"risk", "risks", "blocker", "blockers"})
+    only_mode = bool(re.search(r"\bonly\b", positive_topic, re.IGNORECASE))
+    return positive_topic, excluded_tokens, exclude_risks, only_mode
+
+
+def _try_grounded_arithmetic(chunks: List[SourceChunk], topic: str) -> Optional[str]:
+    """Perform deterministic, source-cited arithmetic for net-spend / delta queries."""
+    lowered = topic.lower()
+    arithmetic_cues = {"calculate", "exact", "net", "subtract", "subtracting", "minus", "difference", "overrun", "delta"}
+    topic_words = set(re.findall(r"[a-z0-9]+", lowered))
+    if not (topic_words & arithmetic_cues):
+        return None
+    if not (topic_words & {"spend", "cost", "budget", "savings", "save", "dollar", "dollars", "cloud", "actuals"}):
+        return None
+
+    actual_val: Optional[int] = None
+    actual_chunk: Optional[SourceChunk] = None
+    planned_val: Optional[int] = None
+    planned_chunk: Optional[SourceChunk] = None
+    monthly_savings_val: Optional[int] = None
+    savings_chunk: Optional[SourceChunk] = None
+
+    dollar_re = re.compile(r"\$([\d,]+)(?:\s*/\s*month)?")
+    for chunk in chunks:
+        for item in chunk.items:
+            ilow = item.lower()
+            if ("totaled" in ilow or "actual" in ilow) and ("cloud" in ilow or "bill" in ilow or "spend" in ilow):
+                m = re.search(r"(?:totaled|actual[s]?)\s+\$([\d,]+)", ilow)
+                if m:
+                    actual_val = int(m.group(1).replace(",", ""))
+                    actual_chunk = chunk
+            if "planned" in ilow and "budget" in ilow:
+                m = re.search(r"planned\s+budget\s+of\s+\$([\d,]+)", ilow)
+                if m:
+                    planned_val = int(m.group(1).replace(",", ""))
+                    planned_chunk = chunk
+            if ("save" in ilow or "saving" in ilow or "savings" in ilow) and "/month" in ilow:
+                m = re.search(r"(?:save|savings?)\s+\$([\d,]+)\s*/\s*month", ilow)
+                if m:
+                    monthly_savings_val = int(m.group(1).replace(",", ""))
+                    savings_chunk = chunk
+            elif not monthly_savings_val and ("save" in ilow or "savings" in ilow):
+                m = dollar_re.search(item)
+                if m and "/month" in ilow:
+                    monthly_savings_val = int(m.group(1).replace(",", ""))
+                    savings_chunk = chunk
+
+    months_match = re.search(r"\b(\d+)\s+months?\b", lowered)
+    n_months = int(months_match.group(1)) if months_match else None
+
+    if (
+        n_months is not None
+        and actual_val is not None
+        and monthly_savings_val is not None
+        and actual_chunk is not None
+        and savings_chunk is not None
+        and (topic_words & {"subtract", "subtracting", "minus", "net", "after"})
+    ):
+        net_spend = actual_val - (n_months * monthly_savings_val)
+        citations = " ".join(dict.fromkeys([actual_chunk.citation, savings_chunk.citation]))
+        return (
+            f"Computed net spend: ${actual_val:,} (Q3 actuals) - {n_months} × "
+            f"${monthly_savings_val:,}/month (projected savings) = ${net_spend:,}. {citations}"
+        )
+
+    if (
+        actual_val is not None
+        and planned_val is not None
+        and actual_chunk is not None
+        and planned_chunk is not None
+        and (topic_words & {"difference", "overrun", "delta"})
+    ):
+        overrun = actual_val - planned_val
+        citations = " ".join(dict.fromkeys([actual_chunk.citation, planned_chunk.citation]))
+        return (
+            f"Computed budget variance: ${actual_val:,} - ${planned_val:,} = ${overrun:,}. {citations}"
+        )
+
+    return None
+
+
 def _generate_local_brief(
     chunks: List[SourceChunk], topic: str, audience: str
 ) -> Tuple[Dict[str, List[str]], bool]:
     """Deterministic zero-dependency extractive brief synthesizer with strict citations."""
-    general_mode = is_general_overview_request(topic)
-    query_tokens = tokenize(topic)
+    positive_topic, excluded_tokens, exclude_risks, _ = _parse_topic_filters(topic)
+    general_mode = is_general_overview_request(positive_topic)
+    query_tokens = tokenize(positive_topic)
     expanded_tokens = expand_tokens(query_tokens)
+
+    def is_excluded(chunk: SourceChunk, item: str) -> bool:
+        item_toks = tokenize(item) | tokenize(chunk.section)
+        if excluded_tokens and (item_toks & excluded_tokens):
+            return True
+        if exclude_risks:
+            if item_toks & RISK_KEYWORDS:
+                return True
+            if any(w in chunk.section.lower() for w in ("risk", "blocker", "debt", "churn")):
+                return True
+        return False
 
     scored: List[Tuple[float, SourceChunk, str]] = []
     for chunk in chunks:
         for item in chunk.items:
+            if is_excluded(chunk, item):
+                continue
             if general_mode:
                 # Favor metrics, risks, and actions evenly across all docs.
                 base = 1.0
@@ -353,14 +479,14 @@ def _generate_local_brief(
     ):
         sections = {
             "Executive Summary": [
-                f"Insufficient source evidence to generate a grounded brief on '{topic}'. "
+                f"Insufficient source evidence to generate a grounded brief on '{positive_topic}'. "
                 "See Information Gaps & Abstentions below."
             ],
             "Key Findings & Metrics": [],
             "Risks & Blockers": [],
             "Recommended Actions": [],
             "Information Gaps & Abstentions": [
-                f"Abstained: None of the provided source documents contain verified information about '{topic}'. "
+                f"Abstained: None of the provided source documents contain verified information about '{positive_topic}'. "
                 "Please supply relevant source notes before drafting."
             ],
         }
@@ -390,6 +516,10 @@ def _generate_local_brief(
 
     max_per_section = 5 if general_mode else 4
 
+    computed_line = _try_grounded_arithmetic(chunks, positive_topic)
+    if computed_line:
+        findings.append(computed_line)
+
     for _, chunk, item in relevant:
         item_toks = tokenize(item) | tokenize(chunk.section)
         is_risk = bool(item_toks & RISK_KEYWORDS) or any(
@@ -402,7 +532,8 @@ def _generate_local_brief(
         if is_action and not is_risk:
             add_unique(actions, item, chunk.citation, max_per_section)
         elif is_risk:
-            add_unique(risks, item, chunk.citation, max_per_section)
+            if not exclude_risks:
+                add_unique(risks, item, chunk.citation, max_per_section)
         else:
             add_unique(findings, item, chunk.citation, max_per_section)
 
@@ -437,15 +568,26 @@ def _generate_local_brief(
                 f"Partial gap: The source documents do not explicitly mention: {', '.join(missing_terms)}."
             )
 
+    if excluded_tokens:
+        gaps.append(
+            "Applied topic exclusion filter; excluded categories were omitted from synthesis."
+        )
+
     if not gaps:
         gaps.append(
             "No unsupported claims generated; all findings are bounded strictly to the loaded Q3 source documents."
         )
 
+    risks_fallback = (
+        ["Excluded by topic filter; omitted from synthesis."]
+        if exclude_risks
+        else ["No explicit risks or blockers matched this focus in the loaded sources."]
+    )
+
     sections = {
         "Executive Summary": exec_summary,
         "Key Findings & Metrics": findings or ["No specific metrics matched this focus in the loaded sources."],
-        "Risks & Blockers": risks or ["No explicit risks or blockers matched this focus in the loaded sources."],
+        "Risks & Blockers": risks or risks_fallback,
         "Recommended Actions": actions or ["No explicit action items matched this focus in the loaded sources."],
         "Information Gaps & Abstentions": gaps,
     }
@@ -477,6 +619,8 @@ def generate_brief_draft(
     sections: Dict[str, List[str]] = {}
     abstained = False
 
+    display_topic, _, _, _ = _parse_topic_filters(clean_topic)
+
     if effective_mode in ("auto", "llm") and (gemini_key or openai_key):
         prompt = _build_llm_prompt(chunks, clean_topic, clean_audience)
         try:
@@ -498,13 +642,13 @@ def generate_brief_draft(
         ):
             # Graceful fallback to local deterministic mode if API call fails.
             sections, abstained = _generate_local_brief(chunks, clean_topic, clean_audience)
-            markdown = _render_markdown(clean_topic, clean_audience, sections)
+            markdown = _render_markdown(display_topic, clean_audience, sections)
             mode_used = "local (fallback)"
     else:
         # Still run prompt PII invariant check so guardrail is always active.
         _build_llm_prompt(chunks, clean_topic, clean_audience)
         sections, abstained = _generate_local_brief(chunks, clean_topic, clean_audience)
-        markdown = _render_markdown(clean_topic, clean_audience, sections)
+        markdown = _render_markdown(display_topic, clean_audience, sections)
         mode_used = "local"
 
     citations_found, invalid_citations, uncited_claims = verify_citations(markdown, chunks)
@@ -528,8 +672,48 @@ def generate_brief_draft(
     )
 
 
-def publish_brief(draft: BriefDraft, output_dir: Path) -> Path:
+def _parse_sections_from_markdown(markdown: str) -> Dict[str, List[str]]:
+    parsed: Dict[str, List[str]] = {}
+    current_heading = ""
+    for raw_line in markdown.splitlines():
+        line = raw_line.strip()
+        if line.startswith("## "):
+            current_heading = line[3:].strip()
+            parsed.setdefault(current_heading, [])
+        elif line.startswith("- ") and current_heading:
+            parsed[current_heading].append(line[2:].strip())
+    return parsed
+
+
+def draft_to_json(draft: BriefDraft) -> str:
+    """Serialize a BriefDraft to structured JSON for programmatic / --format json workflows."""
+    sections = _parse_sections_from_markdown(draft.markdown) or draft.sections
+    payload = {
+        "topic": draft.topic,
+        "audience": draft.audience,
+        "mode_used": draft.mode_used,
+        "abstained": draft.abstained,
+        "approved": draft.approved,
+        "approved_by": draft.approved_by,
+        "approved_at": draft.approved_at,
+        "sections": sections,
+        "citations_found": draft.citations_found,
+        "invalid_citations": draft.invalid_citations,
+        "uncited_claims": draft.uncited_claims,
+        "pii_guard": {
+            "summary": draft.pii_report.summary(),
+            "counts": draft.pii_report.counts,
+        },
+        "markdown": draft.markdown,
+    }
+    return json.dumps(payload, indent=2) + "\n"
+
+
+def publish_brief(draft: BriefDraft, output_dir: Path, output_format: str = "md") -> Path:
     """Publish a brief ONLY after explicit human approval has been recorded on the draft."""
+    if output_format not in ("md", "json"):
+        raise ValueError(f"Unsupported output format '{output_format}'. Expected 'md' or 'json'.")
+
     if not draft.approved or not (draft.approved_by and draft.approved_by.strip()):
         raise PermissionError(
             "Human approval gate blocked publish: draft.approved must be True and approved_by must be set."
@@ -550,12 +734,33 @@ def publish_brief(draft: BriefDraft, output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "_", draft.topic.lower()).strip("_")[:40] or "executive_brief"
-    out_path = output_dir / f"{slug}_{timestamp}.md"
 
     published_md = draft.markdown.replace(
         "**Status:** DRAFT — Pending Human Approval",
         f"**Status:** APPROVED & PUBLISHED by {draft.approved_by} at {draft.approved_at}",
     )
+
+    if output_format == "json":
+        out_path = output_dir / f"{slug}_{timestamp}.json"
+        published_draft = BriefDraft(
+            topic=draft.topic,
+            audience=draft.audience,
+            markdown=published_md,
+            sections=draft.sections,
+            citations_found=draft.citations_found,
+            invalid_citations=draft.invalid_citations,
+            uncited_claims=draft.uncited_claims,
+            pii_report=draft.pii_report,
+            abstained=draft.abstained,
+            mode_used=draft.mode_used,
+            approved=draft.approved,
+            approved_by=draft.approved_by,
+            approved_at=draft.approved_at,
+        )
+        out_path.write_text(draft_to_json(published_draft), encoding="utf-8")
+        return out_path
+
+    out_path = output_dir / f"{slug}_{timestamp}.md"
     footer = (
         "\n---\n"
         f"**Approval Metadata:** Approved by `{draft.approved_by}` on `{draft.approved_at}` | "

@@ -19,14 +19,15 @@
   1. **PII Guard line:** `[PII Guard] Redacted 9 PII item(s): 3 email, 1 id_number, 3 person_name, 2 phone` — happens *before* synthesis or any LLM prompt.
   2. **Structured Brief + Inline Citations:** Every bullet ends with an exact `[filename#Section]` citation (e.g., `[q3_metrics_report.md#Reliability & Performance]`), and the verifier confirms `Invalid: 0`.
   3. **Human Approval Gate:** The app pauses at `HUMAN APPROVAL REQUIRED — [A]pprove & Publish | [E]dit | [R]eject`. Type `A`, enter your initials, and show the newly published file in `output/` with the reviewer stamp and metadata footer.
-- **Quick Abstention Demo (optional 10s):**
+- **Quick JSON & Abstention Demo (optional 15s):**
   ```bash
+  python3 src/app.py --topic "Calculate exact Q4 net cloud spend in dollars after subtracting 3 months of Redis savings from Q3 actuals" --format json --draft-only
   python3 src/app.py --topic "Q1 2027 revenue forecast" --draft-only
   ```
-  > "When I ask for something not in the source notes—like a 2027 revenue forecast—it explicitly abstains instead of making up numbers."
+  > "With `--format json`, downstream pipelines get structured sections, citations, and PII counts without bypassing human approval. And when I ask for something not in the source notes—like a 2027 revenue forecast—it explicitly abstains instead of making up numbers."
 
 ## 1:15 – 2:00 | Honest Evaluation & What Failed (Run `eval/run_eval.py` & open `eval/results.md`)
 - **What to run / show:** Run `python3 eval/run_eval.py`, then scroll through `eval/results.md`.
 - **What to say:**
-  > "To measure quality honestly, I built a 25-case automated test suite covering standard briefs, citation accuracy, abstention, PII redaction, and the human approval gate. On my first run, it scored 19 out of 25 because single stray words like 'mobile' bypassed abstention. After adding a query-coverage check, it reached 22 out of 25—88%—with zero invalid citations and 100% pass rate on abstention and human approval.
-  > I also kept three real failures visible in the log: regex redaction misses an unlabeled person's name in casual prose like 'Rohan Kulkarni', local extractive mode can't compute multi-step arithmetic like net Q4 savings, and keyword scoring doesn't understand negation like 'exclude outages'. Knowing exactly where the system breaks tells us what to upgrade next—like adding a local NER model or optional LLM mode."
+  > "To measure quality honestly, I built a 27-case automated test suite covering standard briefs, citation accuracy, abstention, PII redaction, and the human approval gate. On the baseline `main` branch it scored 22 out of 25 (88.0%). On this `feat/out-of-the-box` branch, adding allowlist-guarded `TitleCase` name redaction, grounded arithmetic, exclusion-clause filtering, and `--format json` fixed all three baseline failures (`TC-19`, `TC-22`, `TC-24`)—raising the score to 25 out of 27 (92.6%) with zero invalid citations.
+  > I also added two harder adversarial cases that still fail honestly in local mode: lowercase/obfuscated PII like `rohan kulkarni` + `[at]`/`[dot]` (`TC-26`) and counterfactual 'what-if' projections (`TC-27`). Knowing exactly where the system breaks tells us what to upgrade next."

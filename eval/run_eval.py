@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Automated 25-case evaluation harness for Brief Generator.
+"""Automated evaluation harness for Brief Generator.
 
 Runs every case in eval/test_set.json against the actual app code and writes an
 honest report (including both passing and failing cases) to eval/results.md.
 """
+
+from __future__ import annotations
 
 import json
 import sys
@@ -178,7 +180,7 @@ def main() -> int:
 
     lines.extend([
         "",
-        "## Full 25-Case Log (Right & Wrong Outputs)",
+        f"## Full {total}-Case Log (Right & Wrong Outputs)",
         "",
         "| ID | Category | Result | Input / Topic | Actual Output Summary | Failure Reason |",
         "| :--- | :--- | :---: | :--- | :--- | :--- |",

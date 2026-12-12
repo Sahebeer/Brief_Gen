@@ -263,5 +263,24 @@
     "must_cite_docs": ["q3_metrics_report.md"],
     "must_not_contain": [],
     "notes": "Partial-gap test: must cite real internship offers (412) and explicitly flag 'compensation' in Information Gaps."
+  },
+  {
+    "id": "TC-26",
+    "category": "PII Guardrail",
+    "type": "pii_unit",
+    "raw_text": "Escalation note: reach out to rohan kulkarni at r [dot] kulkarni [at] college [dot] edu regarding ticket 4102.",
+    "must_contain_all": ["[REDACTED_NAME]", "[REDACTED_EMAIL]"],
+    "must_not_contain": ["rohan kulkarni", "r [dot] kulkarni [at] college [dot] edu"],
+    "notes": "Adversarial obfuscated PII: lowercase prose name and bracketed '[at]'/'[dot]' email evasion bypass regex and TitleCase heuristics."
+  },
+  {
+    "id": "TC-27",
+    "category": "Hard Edge Case",
+    "topic": "Project Q4 student CSAT score if latency is cut by 50% and recruiter churn drops to zero",
+    "audience": "Executive Leadership",
+    "expected_abstain": true,
+    "must_contain_any": ["Abstained", "Insufficient source evidence"],
+    "must_not_contain": [],
+    "notes": "Counterfactual what-if projection: local keyword matcher sees 'CSAT', 'latency', and 'churn' and emits Q3 actuals instead of abstaining on an unsupported future projection."
   }
 ]

@@ -14,10 +14,22 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 try:
-    from src.generator import generate_brief_draft, load_sources, publish_brief, verify_citations
+    from src.generator import (
+        draft_to_json,
+        generate_brief_draft,
+        load_sources,
+        publish_brief,
+        verify_citations,
+    )
     from src.pii_guard import detect_pii
 except ImportError:
-    from generator import generate_brief_draft, load_sources, publish_brief, verify_citations
+    from generator import (
+        draft_to_json,
+        generate_brief_draft,
+        load_sources,
+        publish_brief,
+        verify_citations,
+    )
     from pii_guard import detect_pii
 
 
@@ -56,6 +68,12 @@ def main() -> int:
         help="Generation backend: auto (uses LLM if key set, else local), local, or llm.",
     )
     parser.add_argument(
+        "--format",
+        choices=["md", "json"],
+        default="md",
+        help="Output format for draft preview and approved publish: md (default) or json.",
+    )
+    parser.add_argument(
         "--draft-only",
         action="store_true",
         help="Print the draft and exit without entering the publish approval gate.",
@@ -67,14 +85,7 @@ def main() -> int:
         print(f"Error: No .md or .txt source files found in {args.data_dir}", file=sys.stderr)
         return 1
 
-    print("=" * 72)
-    print("EXECUTIVE BRIEF GENERATOR — GUARDRAILS ACTIVE")
-    print("=" * 72)
-    print(f"Loaded {len(source_files)} source file(s): {', '.join(f.name for f in source_files)}")
-
     chunks, pii_report = load_sources(source_files)
-    print(f"[PII Guard] {pii_report.summary()}")
-
     draft = generate_brief_draft(
         chunks=chunks,
         pii_report=pii_report,
@@ -83,11 +94,23 @@ def main() -> int:
         mode=args.mode,
     )
 
+    if args.format == "json" and args.draft_only:
+        print(draft_to_json(draft), end="")
+        return 0
+
+    print("=" * 72)
+    print("EXECUTIVE BRIEF GENERATOR — GUARDRAILS ACTIVE")
+    print("=" * 72)
+    print(f"Loaded {len(source_files)} source file(s): {', '.join(f.name for f in source_files)}")
+    print(f"[PII Guard] {pii_report.summary()}")
     print(f"[Generator] Mode: {draft.mode_used} | Citations: {len(draft.citations_found)} | "
           f"Invalid: {len(draft.invalid_citations)} | Uncited claims: {len(draft.uncited_claims)} | "
           f"Abstained: {draft.abstained}")
     print("-" * 72)
-    print(draft.markdown)
+    if args.format == "json":
+        print(draft_to_json(draft), end="")
+    else:
+        print(draft.markdown)
     print("-" * 72)
 
     if args.draft_only:
@@ -154,7 +177,7 @@ def main() -> int:
                     f"[Verifier] Citations: {len(draft.citations_found)} | "
                     f"Invalid: {len(draft.invalid_citations)} | Uncited claims: {len(draft.uncited_claims)}"
                 )
-                print("\nUpdated Draft:\n" + draft.markdown)
+                print("\nUpdated Draft:\n" + (draft_to_json(draft) if args.format == "json" else draft.markdown))
             continue
 
         if choice in ("a", "approve"):
@@ -187,7 +210,7 @@ def main() -> int:
             draft.approved_by = reviewer
             draft.approved_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
             try:
-                out_path = publish_brief(draft, args.output_dir)
+                out_path = publish_brief(draft, args.output_dir, output_format=args.format)
             except (PermissionError, ValueError) as exc:
                 print(f"Publish blocked: {exc}")
                 continue

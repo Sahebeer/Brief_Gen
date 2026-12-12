@@ -215,6 +215,89 @@ class TestBriefGen(unittest.TestCase):
             self.assertNotIn("Traceback", res_eof.stderr)
             self.assertFalse(out_dir.exists())
 
+    def test_ootb_unlabeled_name_redaction_and_non_pii_allowlist(self) -> None:
+        text = (
+            "Rohan Kulkarni flagged that CampusPulse running on PostgreSQL and Redis "
+            "served Executive Leadership and Placement Funnel updates in Aug and Sep for Q3 and Q4."
+        )
+        cleaned, report = redact_pii(text)
+        self.assertNotIn("Rohan Kulkarni", cleaned)
+        self.assertIn("[REDACTED_NAME]", cleaned)
+        self.assertGreaterEqual(report.counts.get("person_name", 0), 1)
+        for allowed in (
+            "CampusPulse",
+            "PostgreSQL",
+            "Redis",
+            "Executive Leadership",
+            "Placement Funnel",
+            "Aug",
+            "Sep",
+            "Q3",
+            "Q4",
+        ):
+            self.assertIn(allowed, cleaned)
+        self.assertEqual(detect_pii(cleaned), [])
+
+    def test_ootb_negation_exclusion_and_grounded_arithmetic(self) -> None:
+        excluded_draft = generate_brief_draft(
+            self.chunks,
+            self.pii_report,
+            topic="Q3 Executive Brief without outages or risks",
+            mode="local",
+        )
+        self.assertFalse(excluded_draft.abstained)
+        risk_lines = " ".join(excluded_draft.sections.get("Risks & Blockers", []))
+        self.assertIn("Excluded by topic filter", risk_lines)
+        self.assertNotIn("outages", excluded_draft.sections.get("Key Findings & Metrics", [""])[0].lower())
+
+        arith_draft = generate_brief_draft(
+            self.chunks,
+            self.pii_report,
+            topic="Calculate exact net cloud spend after subtracting 3 months of Redis savings from Q3 actuals",
+            mode="local",
+        )
+        self.assertFalse(arith_draft.abstained)
+        self.assertIn("$8,500", arith_draft.markdown)
+        self.assertEqual(arith_draft.invalid_citations, [])
+
+    def test_ootb_json_format_draft_and_hitl_publish(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir) / "output"
+            res_json = subprocess.run(
+                [
+                    sys.executable,
+                    str(SRC_DIR / "app.py"),
+                    "--topic",
+                    "Q3 Executive Brief",
+                    "--mode",
+                    "local",
+                    "--format",
+                    "json",
+                    "--output-dir",
+                    str(out_dir),
+                    "--draft-only",
+                ],
+                cwd=str(APP_ROOT),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res_json.returncode, 0, res_json.stderr)
+            payload = json.loads(res_json.stdout)
+            self.assertEqual(payload["topic"], "Q3 Executive Brief")
+            self.assertFalse(payload["approved"])
+            self.assertGreater(len(payload["citations_found"]), 0)
+            self.assertFalse(out_dir.exists())
+
+            draft = generate_brief_draft(self.chunks, self.pii_report, topic="Q3 Executive Brief", mode="local")
+            draft.approved = True
+            draft.approved_by = "R.K."
+            out_path = publish_brief(draft, out_dir, output_format="json")
+            self.assertEqual(out_path.suffix, ".json")
+            self.assertTrue(out_path.exists())
+            published_payload = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertTrue(published_payload["approved"])
+            self.assertEqual(published_payload["approved_by"], "R.K.")
+
 
 if __name__ == "__main__":
     unittest.main()
