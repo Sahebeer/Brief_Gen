@@ -6,6 +6,12 @@ A lean, guardrail-first **Executive Brief Generator** that converts scattered te
 
 - **[Watch the Demo Video (`demo.mp4`)](./demo.mp4)** — End-to-end walkthrough of PII redaction, grounded brief generation, abstention, human approval gate, and the 25-case evaluation suite.
 
+
+
+https://github.com/user-attachments/assets/5820ee3a-030f-4042-97ba-a7f4cd35fc23
+
+
+
 ---
 
 ## 1. The Problem
