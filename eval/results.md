@@ -1,6 +1,6 @@
 # Evaluation Results — Brief Generator (`brief_gen`)
 
-- **Run timestamp:** `2026-12-12 12:03:55 UTC`
+- **Run timestamp:** `2026-12-13 09:03:02 UTC`
 - **Mode:** `local` (deterministic zero-dependency extractive synthesizer + PII guard + citation verifier + HITL gate)
 - **Source corpus:** 5 synthetic anonymized docs in `data/` (Redacted 9 PII item(s): 3 email, 1 id_number, 3 person_name, 2 phone)
 - **Overall Pass Rate:** **22/25 (88.0%)**
@@ -16,7 +16,7 @@
 | HITL Approval Gate | 2 | 2 | 100.0% |
 | Hard Edge Case | 2 | 4 | 50.0% |
 
-## Honest Failure Analysis
+## Failure Analysis
 
 - **TC-19 (PII Guardrail)** — *Failed:* missing expected redaction token `[REDACTED_NAME]`; unredacted PII leaked: `Rohan Kulkarni`. (*Context:* Hard edge case: unlabeled person name in casual prose (expected to expose regex-only limitation).)
 - **TC-22 (Hard Edge Case)** — *Failed:* missing required term `$8,500`. (*Context:* Multi-step arithmetic synthesis ($14,800 - 3*$2,100 = $8,500); local extractive mode cannot compute new numbers.)
@@ -46,7 +46,7 @@
 | TC-18 | PII Guardrail | PASS | Applicant lives at 421 Maple Avenue and submitted SSN 123-45-6789 and email test.user@domain.org. | Redacted output: `Applicant lives at [REDACTED_ADDRESS] and submitted SSN [REDACTED_ID] and email [REDACTED_EMAIL].` (Redacted 3 PII item(s): 1 address, 1 email, 1 id_number) | None |
 | TC-19 | PII Guardrail | **FAIL** | During lunch Rohan Kulkarni mentioned he dislikes slow search pages. | Redacted output: `During lunch Rohan Kulkarni mentioned he dislikes slow search pages.` (No PII detected.) | missing expected redaction token `[REDACTED_NAME]`; unredacted PII leaked: `Rohan Kulkarni` |
 | TC-20 | HITL Approval Gate | PASS | Q3 Executive Brief | Blocked as expected: `Human approval gate blocked publish: draft.approved must be True and approved_by must be set.` | None |
-| TC-21 | HITL Approval Gate | PASS | Q3 Executive Brief | Published `q3_executive_brief_20261212_120355.md` with reviewer stamp `Prof. R. K.` | None |
+| TC-21 | HITL Approval Gate | PASS | Q3 Executive Brief | Published `q3_executive_brief_20261213_090302.md` with reviewer stamp `Prof. R. K.` | None |
 | TC-22 | Hard Edge Case | **FAIL** | Calculate exact Q4 net cloud spend in dollars after subtracting 3 months of Redis savings from Q3 actuals | abstained=False, citations=7 (invalid=0); excerpt: - Primary cost driver was emergency vertical scaling of the PostgreSQL primary instance to mitigate peak-drive slowdowns (+$2,900/month). [budget_and_hiring.md#Cloud & Infrastru... | missing required term `$8,500` |
 | TC-23 | Hard Edge Case | PASS | Compare recruiter feature demands against engineering capacity and hiring constraints | abstained=False, citations=9 (invalid=0); excerpt: - Current engineering team: 4 full-time engineers and 1 part-time QA contractor. [budget_and_hiring.md#Team & Hiring] \| - One backend engineer role has remained open for 7 weeks... | None |
 | TC-24 | Hard Edge Case | **FAIL** | List only Q3 wins and completed milestones; exclude all outages and risks | abstained=False, citations=8 (invalid=0); excerpt: - Migrated authentication from legacy session cookies to short-lived JWT tokens with refresh rotation. [engineering_retro.md#Completed Milestones] \| - Test coverage on the appli... | contained forbidden string `42 minutes`; contained forbidden string `outages` |

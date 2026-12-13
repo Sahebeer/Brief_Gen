@@ -2,6 +2,10 @@
 
 A lean, guardrail-first **Executive Brief Generator** that converts scattered team notes and reports into a structured executive brief with **PII redaction before LLM calls**, **inline `[document#Section]` citations**, **abstention on unsupported topics**, and an **explicit human approval gate** before anything is published.
 
+## Demo Video
+
+- **[Watch the Demo Video (`demo.mp4`)](./demo.mp4)** — End-to-end walkthrough of PII redaction, grounded brief generation, abstention, human approval gate, and the 25-case evaluation suite.
+
 ---
 
 ## 1. The Problem

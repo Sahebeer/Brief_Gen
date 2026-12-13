@@ -5,14 +5,18 @@
 ---
 
 ## 0:00 – 0:25 | The Problem (Show `data/` folder)
-- **What to show:** Open `brief_gen/data/` showing the 5 separate Q3 notes (`q3_metrics_report.md`, `engineering_retro.md`, `student_feedback_notes.md`, `budget_and_hiring.md`, `partner_recruiter_sync.md`). Briefly open `student_feedback_notes.md` to point out the synthetic student email, phone number, and ID.
+- **What to run:**
+  ```bash
+  cd /Users/sahebjotsb/Documents/intern_exercises/brief_gen && clear
+  ls -1 data/
+  head -n 20 data/student_feedback_notes.md
+  ```
 - **What to say:**
   > "Teams keep updates scattered across five different docs—metrics, engineering retros, support tickets, budget sheets, and partner notes. Turning these into an executive brief takes time, and pasting raw notes into an AI tool risks leaking personal data, inventing numbers, or sending an unreviewed draft to leadership. I built a lightweight Brief Generator that solves this with three built-in guardrails: PII scrubbing, inline citations, and mandatory human approval."
 
 ## 0:25 – 1:15 | Live Walkthrough (Run `src/app.py`)
-- **What to run:**
+- **What to run (when prompted: type `A` -> Enter -> your name/initials -> Enter):**
   ```bash
-  cd brief_gen
   python3 src/app.py --topic "Q3 Executive Brief" --audience "VP of Engineering"
   ```
 - **What to point out on screen:**
@@ -25,8 +29,12 @@
   ```
   > "When I ask for something not in the source notes—like a 2027 revenue forecast—it explicitly abstains instead of making up numbers."
 
-## 1:15 – 2:00 | Honest Evaluation & What Failed (Run `eval/run_eval.py` & open `eval/results.md`)
-- **What to run / show:** Run `python3 eval/run_eval.py`, then scroll through `eval/results.md`.
+## 1:15 – 2:00 | Honest Evaluation & What Failed (Run `eval/run_eval.py` & show `eval/results.md`)
+- **What to run:**
+  ```bash
+  python3 eval/run_eval.py
+  head -n 45 eval/results.md
+  ```
 - **What to say:**
   > "To measure quality honestly, I built a 25-case automated test suite covering standard briefs, citation accuracy, abstention, PII redaction, and the human approval gate. On my first run, it scored 19 out of 25 because single stray words like 'mobile' bypassed abstention. After adding a query-coverage check, it reached 22 out of 25—88%—with zero invalid citations and 100% pass rate on abstention and human approval.
   > I also kept three real failures visible in the log: regex redaction misses an unlabeled person's name in casual prose like 'Rohan Kulkarni', local extractive mode can't compute multi-step arithmetic like net Q4 savings, and keyword scoring doesn't understand negation like 'exclude outages'. Knowing exactly where the system breaks tells us what to upgrade next—like adding a local NER model or optional LLM mode."
